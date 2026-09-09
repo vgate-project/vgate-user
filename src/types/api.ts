@@ -206,12 +206,19 @@ export interface UserNode {
   traffic_multiplier?: number
 }
 
-// UserTrafficRow mirrors service.UserTrafficRow (manager/internal/service/traffic.go).
-export interface UserTrafficRow {
+// UserTrafficRecord mirrors service.UserTrafficRecord
+// (manager/internal/service/traffic.go): one per-node-per-hour traffic detail
+// row — the raw (un-multiplied) bytes reported that hour, the multiplier in
+// effect when they were written, and the billed bytes charged against quota.
+export interface UserTrafficRecord {
+  hour: string // ISO time (UTC, truncated to hour)
   node_id: string
   node_name: string
   up_total: number
   down_total: number
+  multiplier: number
+  up_billed: number
+  down_billed: number
 }
 
 // HourlyStat mirrors dto.HourlyStat (manager/internal/api/dto/dto.go).

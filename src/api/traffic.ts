@@ -1,11 +1,11 @@
 import http from './http'
-import type { Page, UserTrafficRow, HourlyStat, TrafficPackage } from '@/types/api'
+import type { Page, UserTrafficRecord, HourlyStat, TrafficPackage } from '@/types/api'
 
-// Original user-traffic stats API (hourly + own traffic rows).
+// Original user-traffic stats API (hourly + own traffic detail rows).
 export const apiTraffic = {
-  // GET /user/traffic — the caller's own traffic rows (paginated).
+  // GET /user/traffic — the caller's own hourly traffic detail rows (paginated).
   listMine: (params?: { page?: number; page_size?: number }) =>
-    http.get<Page<UserTrafficRow>>('/user/traffic', { params }),
+    http.get<Page<UserTrafficRecord>>('/user/traffic', { params }),
   // GET /user/traffic/hourly — the caller's hourly usage stats.
   hourly: () => http.get<HourlyStat[]>('/user/traffic/hourly'),
 }
