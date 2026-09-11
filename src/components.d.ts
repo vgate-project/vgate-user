@@ -34,6 +34,7 @@ declare module 'vue' {
     ElPopconfirm: typeof import('element-plus/es')['ElPopconfirm']
     ElProgress: typeof import('element-plus/es')['ElProgress']
     ElRadio: typeof import('element-plus/es')['ElRadio']
+    ElRadioButton: typeof import('element-plus/es')['ElRadioButton']
     ElRadioGroup: typeof import('element-plus/es')['ElRadioGroup']
     ElResult: typeof import('element-plus/es')['ElResult']
     ElRow: typeof import('element-plus/es')['ElRow']
@@ -52,6 +53,7 @@ declare module 'vue' {
     TelegramBindAlert: typeof import('./components/TelegramBindAlert.vue')['default']
     TicketDot: typeof import('./components/TicketDot.vue')['default']
     TrafficBarChart: typeof import('./components/TrafficBarChart.vue')['default']
+    TrafficTrendChart: typeof import('./components/TrafficTrendChart.vue')['default']
   }
   export interface ComponentCustomProperties {
     vLoading: typeof import('element-plus/es')['ElLoadingDirective']

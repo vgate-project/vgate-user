@@ -228,6 +228,40 @@ export interface HourlyStat {
   down: number
 }
 
+// TrafficTotals / BucketStat / NodeUsage / TrafficStats mirror
+// service.TrafficStats (manager/internal/service/traffic.go): aggregated usage
+// over a range — totals for the summary cards, a zero-filled hour/day series
+// for the trend chart, and a per-node breakdown.
+export interface TrafficTotals {
+  up: number
+  down: number
+  up_billed: number
+  down_billed: number
+}
+
+export interface BucketStat {
+  bucket: string // ISO time: UTC hour bucket or UTC day start
+  up: number
+  down: number
+}
+
+export interface NodeUsage {
+  node_id: string
+  node_name: string
+  up: number
+  down: number
+  share: number // fraction of total up+down, 0..1
+}
+
+export interface TrafficStats {
+  from: string
+  to: string
+  bucket: 'hour' | 'day'
+  totals: TrafficTotals
+  series: BucketStat[]
+  by_node: NodeUsage[]
+}
+
 // Page is the generic paginated-list envelope returned by list endpoints.
 export interface Page<T> {
   items: T[]
