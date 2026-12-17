@@ -15,6 +15,26 @@ The dashboard shows the user's effective speed cap (sourced from the active plan
 override), and the orders page displays the payment platform (`alipay` / `wechat` / `stripe` /
 `paypal` / `apple` / `manual`, …) for each order.
 
+## Dashboard
+
+Sign in at `/login` with your **email and password**. Choose **Create account** if
+registration is open. On the dashboard (`/`):
+
+- **Remaining traffic** shows the available quota. The blue-to-mint segments show
+  what remains, while the text below reports usage. Unlimited plans have no meter.
+- **Current plan → Copy subscription** copies the link for your client. Open
+  **Subscription** for a QR code, or **Buy traffic** for add-on packages.
+- **Traffic** shows usage over the last 24 hours, 7 days or 30 days. Select a
+  server to narrow the chart and records. **Account** shows the effective speed limit.
+
+![Dashboard with sample data](docs/dashboard.jpeg)
+
+Hover over an hourly bar or focus the chart and use **← / →** to read upload and
+download values. On narrow screens, open the menu at the top left. The top right
+shows the signed-in account and the sign-out button.
+
+[Sign-in and dashboard guide](https://vgate-project.github.io/components/user-portal)
+
 ## Tech stack
 
 - [Vue 3](https://vuejs.org/) (Composition API, `<script setup>`)
@@ -39,7 +59,7 @@ override), and the orders page displays the payment platform (`alipay` / `wechat
 
 ```bash
 # install dependencies
-npm install
+npm ci
 
 # start the dev server (http://localhost:5174)
 npm run dev
@@ -93,7 +113,7 @@ unlike the admin console). The login form also supports a Cloudflare Turnstile f
 
 Registration auto-logs-in: `POST /user/register` returns a session on both `201`
 (active) and `202` (pending email verification), so a new user lands straight on the
-dashboard's verify banner. The **Register** option appears inside the `/login` page only when
+dashboard. A verification banner appears for pending accounts. The **Create account** option appears inside the `/login` page only when
 the manager enables self-service registration (`user.register_enabled`). **Email verification
 gates purchases and proxy traffic, not login** — an unverified user can browse but cannot place
 orders or consume traffic until `email_verified` is true. The `/verify-email` page (also reachable
@@ -132,7 +152,7 @@ public route sends an authenticated visitor to the dashboard.
 ## Deployment
 
 1. `npm run build` produces a static `dist/` directory.
-2. Serve `dist/` with any static file server (Nginx, Caddy, etc.).
+2. Serve `dist/` at the site root. Route unknown page paths such as `/login` to `index.html` and keep API requests separate.
 3. Edit `dist/env.js` to point `API_BASE_URL` at your manager backend.
 4. (Recommended) Put a reverse proxy in front so `/api` is forwarded to the manager —
    then `API_BASE_URL` can stay empty and no CORS configuration is needed.
