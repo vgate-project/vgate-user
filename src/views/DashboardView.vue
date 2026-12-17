@@ -259,192 +259,208 @@ onMounted(async () => {
       </template>
     </el-alert>
 
-    <el-row :gutter="16" class="stat-row">
-      <el-col :xs="24" :sm="12" :md="6">
-        <el-card shadow="never" class="stat">
-          <div class="stat-label">Current plan</div>
-          <div class="stat-value">
-            {{ profile?.current_product_name || '—' }}
-          </div>
-          <div class="stat-sub">
-            Expires: {{ expireText }}
-            <el-button v-if="showRenew" link type="primary" size="small" @click="onRenew">Renew</el-button>
-          </div>
-          <div class="stat-action">
-            <el-button type="primary" size="small" :disabled="!profile?.sub_token" @click="copySubscription">
-              Copy subscription
-            </el-button>
-          </div>
-        </el-card>
-      </el-col>
-      <el-col :xs="24" :sm="12" :md="6">
-        <el-card shadow="never" class="stat">
-          <div class="stat-label">Remaining</div>
-          <div class="stat-value">{{ quotaUnlimited ? '∞' : formatBytes(remaining) }}</div>
-          <div class="stat-sub">
-            <template v-if="quotaUnlimited">Unlimited plan</template>
-            <template v-else-if="quota === 0">No quota</template>
-            <template v-else>
-              {{ usedPct }}% used
-              <template v-if="trafficGrants.length">
-                · Base {{ baseRemaining === -1 ? '∞' : formatBytes(baseRemaining) }}
-                · Package {{ formatBytes(packageRemaining) }}
-              </template>
+    <div class="dashboard-grid">
+      <el-card shadow="never" class="stat quota">
+        <div class="stat-label"><el-icon><PieChart /></el-icon>Remaining traffic</div>
+        <div class="stat-value">{{ quotaUnlimited ? '∞' : formatBytes(remaining) }}</div>
+        <div v-if="quota > 0" class="meter" aria-hidden="true">
+          <div :style="{ width: (100 - usedPct) + '%' }"></div>
+        </div>
+        <div class="stat-sub">
+          <template v-if="quotaUnlimited">Unlimited plan</template>
+          <template v-else-if="quota === 0">No quota</template>
+          <template v-else>
+            {{ formatBytes(usedTotal) }} of {{ formatBytes(quota) }} used ({{ usedPct }}%)
+            <template v-if="trafficGrants.length">
+              · Base {{ baseRemaining === -1 ? '∞' : formatBytes(baseRemaining) }}
+              · Package {{ formatBytes(packageRemaining) }}
             </template>
+          </template>
+        </div>
+        <div class="stat-action">
+          <el-button type="primary" plain @click="onBuyTraffic">Buy traffic</el-button>
+        </div>
+      </el-card>
+
+      <el-card shadow="never" class="info-card hourly">
+        <TrafficBarChart :data="hourly" />
+      </el-card>
+
+      <el-card shadow="never" class="stat plan">
+        <div class="stat-label"><el-icon><Collection /></el-icon>Current plan</div>
+        <div class="stat-value">
+          {{ profile?.current_product_name || '—' }}
+        </div>
+        <div class="stat-sub">
+          Expires: {{ expireText }}
+          <el-button v-if="showRenew" link type="primary" size="small" @click="onRenew">Renew</el-button>
+        </div>
+        <div class="stat-action">
+          <el-button type="primary" :disabled="!profile?.sub_token" @click="copySubscription">
+            Copy subscription <el-icon class="el-icon--right"><CopyDocument /></el-icon>
+          </el-button>
+        </div>
+      </el-card>
+
+      <el-card shadow="never" class="info-card">
+        <template #header>
+          <div class="head-actions">
+            <span>Node status</span>
+            <el-tag size="small" :type="nodes.length ? (onlineCount ? 'success' : 'info') : 'info'">
+              {{ onlineCount }}/{{ nodes.length }} online
+            </el-tag>
           </div>
-          <div class="stat-action">
-            <el-button type="primary" size="small" @click="onBuyTraffic">Buy traffic</el-button>
-          </div>
-        </el-card>
-      </el-col>
-      <el-col :xs="24" :sm="12" :md="6">
-        <el-card shadow="never" class="stat clickable"  @click="router.push('/traffic')">
-          <div class="stat-label">Traffic used</div>
+        </template>
+        <el-table :data="nodes" size="small" style="width: 100%" max-height="200" empty-text="No nodes available">
+          <el-table-column label="Status" width="106">
+            <template #default="{ row }">
+              <span class="node-dot" :class="row.online ? 'on' : 'off'" />
+              <el-tag size="small" :type="row.online ? 'success' : 'info'">
+                {{ row.online ? 'Online' : 'Offline' }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="name" label="Name" min-width="100" />
+          <el-table-column label="Address" min-width="145">
+            <template #default="{ row }">
+              {{ row.enabled ? `${row.address}:${row.port}` : 'Disabled' }}
+            </template>
+          </el-table-column>
+          <el-table-column label="Multiplier" width="110">
+            <template #default="{ row }">×{{ (row.traffic_multiplier ?? 1).toFixed(2) }}</template>
+          </el-table-column>
+        </el-table>
+      </el-card>
+
+      <router-link class="stat-link" to="/traffic">
+        <el-card shadow="never" class="stat clickable">
+          <div class="stat-label"><el-icon><DataLine /></el-icon>Traffic used</div>
           <div class="stat-value">{{ formatBytes(usedTotal) }}</div>
           <div class="stat-sub">View traffic →</div>
         </el-card>
-      </el-col>
-      <el-col :xs="24" :sm="12" :md="6">
-        <el-card shadow="never" class="stat clickable" @click="router.push('/orders')">
-          <div class="stat-label">Pending orders</div>
+      </router-link>
+
+      <router-link class="stat-link" to="/orders">
+        <el-card shadow="never" class="stat clickable">
+          <div class="stat-label"><el-icon><Tickets /></el-icon>Pending orders</div>
           <div class="stat-value">{{ pendingOrders.length }}</div>
           <div class="stat-sub">View orders →</div>
         </el-card>
-      </el-col>
-    </el-row>
+      </router-link>
 
-    <el-row :gutter="16" class="stat-row">
-      <el-col :xs="24" :md="12">
-        <el-card shadow="never" class="info-card">
-          <template #header>Account</template>
-          <el-descriptions :column="2" border>
-            <el-descriptions-item label="User ID">{{ profile?.id || '—' }}</el-descriptions-item>
-            <el-descriptions-item label="Username">{{ profile?.username || '—' }}</el-descriptions-item>
-            <el-descriptions-item label="Email">
-              {{ profile?.email || '—' }}
-              <el-tag
-                v-if="profile?.email"
-                :type="profile?.email_verified ? 'success' : 'warning'"
-                size="small"
-                style="margin-left: 8px"
-              >{{ profile?.email_verified ? 'Verified' : 'Unverified' }}</el-tag>
-            </el-descriptions-item>
-            <el-descriptions-item label="Status">
-              <el-tag :type="profile?.enabled ? 'success' : 'danger'" size="small">
-                {{ profile?.enabled ? 'Enabled' : 'Disabled' }}
-              </el-tag>
-            </el-descriptions-item>
-            <el-descriptions-item label="Plan">
-              {{ profile?.current_product_name || '-' }}
-            </el-descriptions-item>
-            <el-descriptions-item label="Level">{{ profile?.level ?? '—' }}</el-descriptions-item>
-            <el-descriptions-item label="Speed limit">{{ speedLimitText }}</el-descriptions-item>
-            <el-descriptions-item label="Wallet Balance">{{ formatPrice(profile?.balance_cents ?? 0) }}</el-descriptions-item>
-            <el-descriptions-item label="Expires">{{ expireText }}</el-descriptions-item>
-            <el-descriptions-item label="Created">{{ formatDateTime(profile?.created_at) }}</el-descriptions-item>
-          </el-descriptions>
-        </el-card>
-      </el-col>
-      <el-col :xs="24" :md="12">
-        <el-card shadow="never" class="info-card">
-          <template #header>
-            <div class="head-actions">
-              <span>Node status</span>
-              <el-tag size="small" :type="nodes.length ? (onlineCount ? 'success' : 'info') : 'info'">
-                {{ onlineCount }}/{{ nodes.length }} online
-              </el-tag>
-            </div>
-          </template>
-          <el-table :data="nodes" size="small" style="width: 100%" max-height="200" empty-text="No nodes available">
-            <el-table-column label="Status" width="92">
-              <template #default="{ row }">
-                <span class="node-dot" :class="row.online ? 'on' : 'off'" />
-                <el-tag size="small" :type="row.online ? 'success' : 'info'">
-                  {{ row.online ? 'Online' : 'Offline' }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column prop="name" label="Name" />
-            <el-table-column label="Address">
-              <template #default="{ row }">
-                {{ row.enabled ? `${row.address}:${row.port}` : 'Disabled' }}
-              </template>
-            </el-table-column>
-            <el-table-column label="Multiplier" width="110">
-              <template #default="{ row }">×{{ (row.traffic_multiplier ?? 1).toFixed(2) }}</template>
-            </el-table-column>
-          </el-table>
-        </el-card>
-      </el-col>
-    </el-row>
+      <el-card shadow="never" class="info-card">
+        <template #header>Account</template>
+        <el-descriptions :column="2" border>
+          <el-descriptions-item label="User ID">{{ profile?.id || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="Username">{{ profile?.username || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="Email">
+            {{ profile?.email || '—' }}
+            <el-tag
+              v-if="profile?.email"
+              :type="profile?.email_verified ? 'success' : 'warning'"
+              size="small"
+              style="margin-left: 8px"
+            >{{ profile?.email_verified ? 'Verified' : 'Unverified' }}</el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="Status">
+            <el-tag :type="profile?.enabled ? 'success' : 'danger'" size="small">
+              {{ profile?.enabled ? 'Enabled' : 'Disabled' }}
+            </el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="Plan">
+            {{ profile?.current_product_name || '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item label="Level">{{ profile?.level ?? '—' }}</el-descriptions-item>
+          <el-descriptions-item label="Speed limit">{{ speedLimitText }}</el-descriptions-item>
+          <el-descriptions-item label="Wallet Balance">{{ formatPrice(profile?.balance_cents ?? 0) }}</el-descriptions-item>
+          <el-descriptions-item label="Expires">{{ expireText }}</el-descriptions-item>
+          <el-descriptions-item label="Created">{{ formatDateTime(profile?.created_at) }}</el-descriptions-item>
+        </el-descriptions>
+      </el-card>
 
-    <el-row :gutter="16" class="stat-row" style="flex: 1">
-      <el-col :xs="24" :md="12">
-        <el-card shadow="never" class="block info-card">
-          <template #header>Traffic packages</template>
-          <el-table v-if="trafficGrants.length" :data="trafficGrants" size="small" style="width: 100%">
-            <el-table-column label="Name" min-width="140">
-              <template #default="{ row }">{{ row.name || grantSourceLabel(row.source) }}</template>
-            </el-table-column>
-            <el-table-column label="Source" width="100">
-              <template #default="{ row }">{{ grantSourceLabel(row.source) }}</template>
-            </el-table-column>
-            <el-table-column label="Remaining / Usage" min-width="220">
-              <template #default="{ row }">
-                <div class="grant-usage">
-                  <span class="grant-remain">{{ formatBytes(grantRemaining(row as TrafficGrantView)) }} / {{ formatBytes(row.quota_bytes) }}</span>
-                  <el-progress :percentage="grantPct(row as TrafficGrantView)" :show-text="false" class="grant-bar" />
-                </div>
-              </template>
-            </el-table-column>
-            <el-table-column label="Order time" min-width="160">
-              <template #default="{ row }">{{ row.granted_at ? formatDateTime(row.granted_at) : '—' }}</template>
-            </el-table-column>
-          </el-table>
-          <el-empty v-else description="No traffic packages" :image-size="60" />
-        </el-card>
-      </el-col>
-      <el-col :xs="24" :md="12">
-        <el-card shadow="never" class="block info-card">
-          <TrafficBarChart :data="hourly" />
-        </el-card>
-      </el-col>
-    </el-row>
+      <el-card shadow="never" class="info-card">
+        <template #header>Traffic packages</template>
+        <el-table v-if="trafficGrants.length" :data="trafficGrants" size="small" style="width: 100%">
+          <el-table-column label="Name" min-width="140">
+            <template #default="{ row }">{{ row.name || grantSourceLabel(row.source) }}</template>
+          </el-table-column>
+          <el-table-column label="Source" width="100">
+            <template #default="{ row }">{{ grantSourceLabel(row.source) }}</template>
+          </el-table-column>
+          <el-table-column label="Remaining / Usage" min-width="220">
+            <template #default="{ row }">
+              <div class="grant-usage">
+                <span class="grant-remain">{{ formatBytes(grantRemaining(row as TrafficGrantView)) }} / {{ formatBytes(row.quota_bytes) }}</span>
+                <el-progress :percentage="grantPct(row as TrafficGrantView)" :show-text="false" class="grant-bar" />
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column label="Order time" min-width="160">
+            <template #default="{ row }">{{ row.granted_at ? formatDateTime(row.granted_at) : '—' }}</template>
+          </el-table-column>
+        </el-table>
+        <el-empty v-else description="No traffic packages" :image-size="60" />
+      </el-card>
+    </div>
 
     <PaymentDialog v-model="payVisible" :pay-url="payUrl" :pay-mode="payMode" :platform="payPlatform" :amount="payAmount" />
   </div>
 </template>
 
 <style scoped>
-.dashboard-root {
-  display: flex;
-  flex-direction: column;
-  /* Fill the main content area (100vh minus the 24px top/bottom padding). The
-     final chart/packages row uses flex:1 to grow into the leftover space. */
-  min-height: 80vh;
+.dashboard-root { container-type: inline-size; }
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+  gap: 16px;
 }
-.stat-row :deep(.el-col) {
-  display: flex;
+@container (max-width: 730px) {
+  .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
 }
+.verify-banner { margin-bottom: 16px; }
 .stat {
   flex: 1;
   display: flex;
   flex-direction: column;
-  margin-bottom: 16px;
 }
+.plan {
+  background: radial-gradient(#3c8dbc44 1px, transparent 1.3px) right top / 11px 11px white;
+}
+.plan :deep(.el-card__body) {
+  background: linear-gradient(55deg, white 55%, transparent);
+}
+.plan .stat-value, .quota .stat-value {
+  font-size: clamp(30px, 3.2vw, 42px);
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  margin: 12px 0;
+}
+.meter {
+  height: 26px;
+  background: var(--el-border-color-light);
+  mask-image: repeating-linear-gradient(90deg, black 0 7px, transparent 7px 10px);
+  margin: 4px 0 10px;
+}
+.meter > div { height: 100%; background: var(--sea-gradient); }
+.hourly :deep(.el-card__body) { justify-content: center; }
 .stat :deep(.el-card__body) {
   flex: 1;
   display: flex;
   flex-direction: column;
 }
 .stat-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 550;
   font-size: 13px;
-  color: #909399;
+  color: var(--el-text-color-secondary);
 }
 .stat-value {
   font-size: 1.4rem;
   font-weight: 700;
-  color: #303133;
+  color: var(--el-text-color-primary);
   margin: 6px 0 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -457,11 +473,12 @@ onMounted(async () => {
 }
 .stat-sub {
   font-size: 12px;
-  color: #909399;
+  color: var(--el-text-color-secondary);
 }
 .stat-action {
   margin-top: auto;
-  text-align: right;
+  padding-top: 14px;
+  text-align: left;
 }
 
 .clickable {
@@ -470,9 +487,6 @@ onMounted(async () => {
 .clickable:hover {
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
 }
-.block {
-  margin-bottom: 16px;
-}
 .verify-banner :deep(.captcha-box) {
   margin: 8px 0;
 }
@@ -480,7 +494,6 @@ onMounted(async () => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  margin-bottom: 16px;
 }
 .info-card :deep(.el-card__body) {
   flex: 1;
@@ -497,7 +510,7 @@ onMounted(async () => {
   background: #c0c4cc;
 }
 .node-dot.on {
-  background: #67c23a;
+  background: var(--sea-mint);
 }
 .head-actions {
   display: flex;
@@ -511,11 +524,35 @@ onMounted(async () => {
 }
 .grant-remain {
   font-size: 13px;
-  color: #303133;
+  color: var(--el-text-color-primary);
   white-space: nowrap;
 }
 .grant-bar {
   flex: 1;
   min-width: 80px;
+}
+.info-card, .stat { min-width: 0; }
+.info-card :deep(.el-descriptions__content) { overflow-wrap: anywhere; }
+.clickable .stat-sub { color: var(--el-color-primary); margin-top: auto; padding-top: 16px; }
+.stat-label .el-icon { color: var(--el-color-primary); font-size: 17px; }
+.stat-link {
+  display: flex;
+  width: 100%;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 14px;
+}
+.stat-link:hover .el-card { border-color: var(--el-color-primary-light-5); }
+.info-card { container-type: inline-size; }
+@container (max-width: 460px) {
+  .info-card :deep(.el-descriptions__table),
+  .info-card :deep(.el-descriptions__table tbody) { display: block; }
+  .info-card :deep(.el-descriptions__table tr) {
+    display: grid;
+    grid-template-columns: 34% minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .clickable .stat-value { font-size: 18px; white-space: normal; overflow-wrap: anywhere; }
 }
 </style>

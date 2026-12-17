@@ -11,12 +11,12 @@ export default defineConfig({
     vue(),
     AutoImport({
       // auto-imports ElMessage, ElMessageBox, ElNotification, ElLoading, etc.
-      resolvers: [ElementPlusResolver()],
+      resolvers: [ElementPlusResolver({ importStyle: false })],
       dts: 'src/auto-imports.d.ts',
     }),
     Components({
       // auto-imports <el-*> components on use.
-      resolvers: [ElementPlusResolver()],
+      resolvers: [ElementPlusResolver({ importStyle: false })],
       dts: 'src/components.d.ts',
     }),
   ],

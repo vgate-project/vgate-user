@@ -75,6 +75,7 @@ function renderCaptcha() {
   if (!el || !(window as any).turnstile || !sitekey) return
   activeWidgetId = (window as any).turnstile.render(el, {
     sitekey,
+    size: el.clientWidth < 300 ? 'compact' : 'normal',
     callback: (token: string) => {
       captchaToken.value = token
     },
@@ -122,6 +123,7 @@ const password = ref('')
 const loading = ref(false)
 
 async function onLogin() {
+  if (loading.value) return
   if (!email.value || !password.value) {
     ElMessage.warning('Please enter your email and password')
     return
@@ -156,6 +158,7 @@ watch(emailWhitelist, (list) => {
 })
 
 async function onRegister() {
+  if (registering.value) return
   // When a domain whitelist is active, compose the full email from the
   // local-part input and the selected domain before validating/submitting.
   if (emailWhitelist.value.length) {
@@ -210,119 +213,193 @@ async function onRegister() {
 
 </script>
 
-
-
 <template>
-  <div class="login-wrap">
-    <el-card class="login-card" shadow="always">
-      <h2 class="title">{{ app.siteName }}</h2>
+  <main class="auth-page">
+    <header class="wordmark">
+      <img src="/favicon.svg" width="36" height="36" alt="" />
+      {{ app.siteName }}
+    </header>
+    <div class="auth-grid">
+      <div class="island" aria-hidden="true">{{ app.siteName }}</div>
+      <section class="panel">
+        <h1>{{ mode === 'login' ? 'Welcome back' : 'Create account' }}</h1>
+        <p>{{ mode === 'login' ? 'Sign in to manage your subscription.' : 'Enter your details to get started.' }}</p>
 
-      <!-- Login -->
-      <template v-if="mode === 'login'">
-        <el-form label-position="top" @submit.prevent="onLogin">
-          <el-form-item label="Email">
-            <el-input v-model="email" autofocus placeholder="Email" />
-          </el-form-item>
-          <el-form-item label="Password">
-            <el-input
-              v-model="password"
-              type="password"
-              show-password
-              placeholder="Password"
-              @keyup.enter="onLogin"
-            />
-          </el-form-item>
-          <div v-if="captchaEnabled" ref="loginCaptchaEl" class="captcha-box"></div>
-          <el-button type="primary" style="width: 100%" :loading="loading" @click="onLogin">
-            Login
-          </el-button>
-        </el-form>
-        <div v-if="registerEnabled" class="switch">
-          <span>No account?</span>
-          <el-link type="primary" :underline="false" @click="go('register')">Register</el-link>
-        </div>
-      </template>
+        <!-- Login -->
+        <template v-if="mode === 'login'">
+          <el-form label-position="top" @submit.prevent="onLogin">
+            <el-form-item label="Email">
+              <el-input v-model="email" prefix-icon="Message" type="email" autocomplete="username" autofocus placeholder="you@example.com" />
+            </el-form-item>
+            <el-form-item label="Password">
+              <el-input
+                v-model="password"
+                prefix-icon="Lock" type="password"
+                show-password
+                autocomplete="current-password" placeholder="Enter your password"
+              />
+            </el-form-item>
+            <div v-if="captchaEnabled" ref="loginCaptchaEl" class="captcha-box"></div>
+            <el-button type="primary" :loading="loading" native-type="submit">
+              Sign in <el-icon><Right /></el-icon>
+            </el-button>
+          </el-form>
+          <div v-if="registerEnabled" class="switch">
+            <span>New here?</span>
+            <button type="button" @click="go('register')">Create account</button>
+          </div>
+        </template>
 
-      <!-- Register -->
-      <template v-else>
-        <el-form label-position="top" @submit.prevent="onRegister">
-          <el-form-item label="Username">
-            <el-input v-model="reg.username" autofocus placeholder="Choose a username" />
-          </el-form-item>
-          <el-form-item v-if="emailWhitelist.length" label="Email">
-            <el-input v-model="reg.emailLocal" placeholder="username">
-              <template #append>
-                <el-select v-model="reg.emailDomain" placeholder="@domain" style="width: 170px">
-                  <el-option v-for="d in emailWhitelist" :key="d" :label="'@' + d" :value="d" />
-                </el-select>
-              </template>
-            </el-input>
-          </el-form-item>
-          <el-form-item v-else label="Email">
-            <el-input v-model="reg.email" type="email" placeholder="you@example.com" />
-          </el-form-item>
-          <el-form-item label="Password">
-            <el-input
-              v-model="reg.password"
-              type="password"
-              show-password
-              placeholder="At least 8 characters"
-            />
-          </el-form-item>
-          <el-form-item label="Confirm password">
-            <el-input
-              v-model="reg.confirm"
-              type="password"
-              show-password
-              placeholder="Re-enter password"
-              @keyup.enter="onRegister"
-            />
-          </el-form-item>
-          <el-form-item v-if="requireInvite" label="Invite code">
-            <el-input v-model="reg.inviteCode" placeholder="Required invite code" />
-          </el-form-item>
-          <div v-if="captchaEnabled" ref="regCaptchaEl" class="captcha-box"></div>
-          <el-button type="primary" style="width: 100%" :loading="registering" @click="onRegister">
-            Register
-          </el-button>
-        </el-form>
-        <div class="switch">
-          <span>Already have an account?</span>
-          <el-link type="primary" :underline="false" @click="go('login')">Login</el-link>
-        </div>
-      </template>
-    </el-card>
-  </div>
+        <!-- Register -->
+        <template v-else>
+          <el-form label-position="top" @submit.prevent="onRegister">
+            <el-form-item label="Username">
+              <el-input v-model="reg.username" autocomplete="username" autofocus placeholder="Choose a username" />
+            </el-form-item>
+            <el-form-item v-if="emailWhitelist.length" label="Email">
+              <el-input v-model="reg.emailLocal" placeholder="username">
+                <template #append>
+                  <el-select v-model="reg.emailDomain" aria-label="Email domain" placeholder="@domain" style="width: min(170px, 44vw)">
+                    <el-option v-for="d in emailWhitelist" :key="d" :label="'@' + d" :value="d" />
+                  </el-select>
+                </template>
+              </el-input>
+            </el-form-item>
+            <el-form-item v-else label="Email">
+              <el-input v-model="reg.email" autocomplete="email" type="email" placeholder="you@example.com" />
+            </el-form-item>
+            <el-form-item label="Password">
+              <el-input
+                v-model="reg.password" autocomplete="new-password"
+                prefix-icon="Lock" type="password"
+                show-password
+                placeholder="At least 8 characters"
+              />
+            </el-form-item>
+            <el-form-item label="Confirm password">
+              <el-input
+                v-model="reg.confirm" autocomplete="new-password"
+                prefix-icon="Lock" type="password"
+                show-password
+                placeholder="Re-enter password"
+              />
+            </el-form-item>
+            <el-form-item v-if="requireInvite" label="Invite code">
+              <el-input v-model="reg.inviteCode" placeholder="Required invite code" />
+            </el-form-item>
+            <div v-if="captchaEnabled" ref="regCaptchaEl" class="captcha-box"></div>
+            <el-button type="primary" :loading="registering" native-type="submit">
+              Create account <el-icon><Right /></el-icon>
+            </el-button>
+          </el-form>
+          <div class="switch">
+            <span>Already have an account?</span>
+            <button type="button" @click="go('login')">Sign in</button>
+          </div>
+        </template>
+      </section>
+    </div>
+  </main>
 </template>
 
 <style scoped>
-.login-wrap {
-  min-height: 100vh;
+.auth-page {
+  --island-background:
+    repeating-radial-gradient(ellipse at 115% 120%, transparent 0 15px, #ffffff38 16px 17px, transparent 18px 23px),
+    var(--sea-gradient);
+  height: 100%;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.wordmark {
   display: flex;
   align-items: center;
-  justify-content: center;
-  background: #f5f7fa;
+  gap: 10px;
+  padding: 14px 3.6%;
+  font-size: 21px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--el-border-color-light);
 }
-.login-card {
-  width: 360px;
-  padding: 8px 8px 16px;
+.auth-grid {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: 46% 54%;
 }
-.title {
-  text-align: center;
-  color: #409eff;
-  margin: 8px 0 24px;
+.island {
+  display: flex;
+  align-items: center;
+  padding: 0 16%;
+  background: var(--island-background);
+  color: white;
+  font-size: clamp(48px, 5.5vw, 90px);
+  font-weight: 750;
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
 }
+.panel {
+  width: min(390px, 82%);
+  min-width: 0;
+  margin: auto;
+  padding: 40px 0;
+}
+h1 {
+  font-size: clamp(30px, 3vw, 38px);
+  letter-spacing: -.04em;
+  margin: 0;
+}
+p {
+  margin: 10px 0 32px;
+  color: #607181;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.panel :deep(.el-form-item) { margin-bottom: 20px; }
+.panel :deep(.el-form-item__label) { font-weight: 550; color: #263c49; }
+.panel :deep(.el-input__wrapper) { min-height: 46px; padding-inline: 14px; background: var(--el-fill-color-light); }
+.panel :deep(.el-input__prefix) { font-size: 18px; color: #708593; }
+.panel :deep(.el-input__inner) { font-size: 16px; }
+.panel .el-button {
+  width: 100%;
+  height: 48px;
+  font-weight: 600;
+  font-size: 16px;
+  margin-top: 6px;
+}
+.panel .el-button .el-icon { margin-left: 10px; }
 .switch {
-  margin-top: 12px;
   text-align: center;
-  font-size: 13px;
-  color: #909399;
+  margin-top: 26px;
+  color: #607181;
+  font-size: 14px;
 }
-.switch .el-link {
-  margin-left: 4px;
+.switch button {
+  background: transparent;
+  border: none;
+  color: var(--el-color-primary);
+  font: inherit;
+  font-weight: 600;
+  padding: 8px;
+  cursor: pointer;
 }
-.captcha-box {
-  margin-bottom: 18px;
-  min-height: 10px;
+.switch button:hover { text-decoration: underline; }
+.captcha-box { margin-bottom: 18px; }
+@media (max-width: 760px) {
+  .wordmark { padding: 12px 18px; }
+  .auth-grid {
+    display: flex;
+    padding: 20px 12px;
+    background: var(--island-background);
+  }
+  .island { display: none; }
+  .panel {
+    background: white;
+    width: min(100%, 420px);
+    box-sizing: border-box;
+    border-radius: 14px;
+    padding: 28px clamp(14px, 5vw, 26px);
+  }
+  p { margin-bottom: 22px; }
 }
 </style>

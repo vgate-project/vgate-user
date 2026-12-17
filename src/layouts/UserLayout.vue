@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { ElAside, ElDrawer } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/stores/auth'
@@ -16,7 +17,7 @@ const app = useAppStore()
 const route = useRoute()
 const router = useRouter()
 const dashboard = useDashboardStore()
-const collapsed = ref(false)
+const desktopCollapsed = ref(false)
 
 // Read state is persisted locally so a marked-as-read announcement stays
 // hidden across reloads (per browser). Keyed by announcement id.
@@ -85,45 +86,82 @@ onMounted(async () => {
 onUnmounted(() => {
   if (pollTimer) clearInterval(pollTimer)
 })
+const narrowScreen = window.matchMedia('(max-width: 760px)')
+const mobile = ref(narrowScreen.matches)
+const drawerOpen = ref(false)
+const collapsed = computed(() => !mobile.value && desktopCollapsed.value)
+
+function resizeNavigation() {
+  mobile.value = narrowScreen.matches
+  drawerOpen.value = false
+}
+
+onMounted(() => narrowScreen.addEventListener('change', resizeNavigation))
+onUnmounted(() => narrowScreen.removeEventListener('change', resizeNavigation))
 </script>
 
 <template>
-  <el-container class="layout">
-    <el-aside :width="collapsed ? '64px' : '220px'" class="aside">
-      <div class="brand" @click="router.push('/')">
-        <img class="brand-logo" src="/favicon.svg" alt="Logo" />
-        <span v-if="!collapsed">{{ app.siteName }}</span>
-      </div>
-      <el-menu
-        mode="vertical"
-        :collapse="collapsed"
-        :collapse-transition="false"
-        router
-        :default-active="(route.name as string) || 'dashboard'"
-        class="nav"
+  <div class="console">
+    <header class="topbar">
+      <el-button v-if="mobile" text aria-label="Open navigation" @click="drawerOpen = true">
+        <el-icon><Expand /></el-icon>
+      </el-button>
+      <router-link class="brand" to="/">
+        <img src="/favicon.svg" alt="" />
+        <span>{{ app.siteName }}</span>
+      </router-link>
+      <span class="username" :title="auth.username || auth.userId">{{ auth.username || auth.userId }}</span>
+      <el-button text title="Sign out" aria-label="Sign out" @click="onLogout">
+        <el-icon><SwitchButton /></el-icon>
+      </el-button>
+    </header>
+    <el-container class="layout">
+      <component
+        :is="mobile ? ElDrawer : ElAside"
+        v-bind="mobile
+          ? { modelValue: drawerOpen, direction: 'ltr', size: 'min(285px, 86vw)', withHeader: false, title: 'Navigation' }
+          : { width: collapsed ? '72px' : '236px' }"
+        class="aside"
+        @update:model-value="drawerOpen = $event"
       >
-        <el-menu-item v-for="m in menus" :key="m.name" :index="m.name" :route="{ name: m.name }">
-          <el-icon v-if="m.icon"><component :is="m.icon" /></el-icon>
-          <template #title>
-            {{ m.label }}
-            <PendingOrderDot v-if="m.name === 'orders'" />
-            <TicketDot v-if="m.name === 'tickets'" />
-          </template>
-        </el-menu-item>
-      </el-menu>
-      <div class="aside-footer" :class="{ collapsed }">
-        <el-tooltip v-if="!collapsed" :content="auth.username || auth.userId" placement="top">
-          <el-tag size="small" class="user-tag">{{ auth.username || auth.userId }}</el-tag>
-        </el-tooltip>
-        <div class="footer-actions">
-          <el-button v-if="!collapsed" text @click="onLogout">Logout</el-button>
-          <el-button text :title="collapsed ? 'Expand' : 'Collapse'" @click="collapsed = !collapsed">
-            <el-icon><component :is="collapsed ? 'Expand' : 'Fold'" /></el-icon>
-          </el-button>
-        </div>
-      </div>
-    </el-aside>
-    <el-container>
+        <nav class="sidebar" aria-label="Main">
+          <div v-if="mobile" class="drawer-title">
+            Navigation
+            <el-button text aria-label="Close navigation" @click="drawerOpen = false">
+              <el-icon><Close /></el-icon>
+            </el-button>
+          </div>
+          <el-menu
+            mode="vertical"
+            :collapse="collapsed"
+            :collapse-transition="false"
+            router
+            @select="drawerOpen = false"
+            :default-active="(route.name as string) || 'dashboard'"
+            class="nav"
+          >
+            <el-menu-item v-for="m in menus" :key="m.name" :index="m.name" :route="{ name: m.name }">
+              <el-icon v-if="m.icon"><component :is="m.icon" /></el-icon>
+              <template #title>
+                {{ m.label }}
+                <PendingOrderDot v-if="m.name === 'orders'" />
+                <TicketDot v-if="m.name === 'tickets'" />
+              </template>
+            </el-menu-item>
+          </el-menu>
+          <div v-if="!mobile" class="aside-footer">
+            <el-button
+              text
+              :title="collapsed ? 'Expand' : 'Collapse'"
+              :aria-label="collapsed ? 'Expand navigation' : 'Collapse navigation'"
+              @click="desktopCollapsed = !desktopCollapsed"
+            >
+              <el-icon><component :is="collapsed ? 'Expand' : 'Fold'" /></el-icon>
+              <span v-if="!collapsed">Collapse</span>
+            </el-button>
+          </div>
+        </nav>
+      </component>
       <el-main class="main">
         <template v-for="a in visibleAnnouncements" :key="a.id">
           <el-alert
@@ -147,75 +185,93 @@ onUnmounted(() => {
         <router-view />
       </el-main>
     </el-container>
-  </el-container>
+  </div>
 </template>
 
 <style scoped>
-.layout {
+.console {
   height: 100vh;
-  overflow: hidden;
-}
-.aside {
+  height: 100dvh;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid #e4e7ed;
-  background: #fff;
-  overflow-x: hidden;
+  background: var(--el-bg-color-page);
 }
-.brand {
+.layout { min-height: 0; }
+.topbar, .brand, .drawer-title {
   display: flex;
   align-items: center;
   gap: 10px;
+  background: white;
+}
+.topbar {
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--el-border-color-light);
+}
+.brand {
+  min-width: 0;
+  font-size: 21px;
   font-weight: 700;
-  font-size: 1.25rem;
-  color: #409eff;
-  cursor: pointer;
-  padding: 18px 20px;
-  letter-spacing: 0.5px;
-  white-space: nowrap;
-  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
 }
-.brand-logo {
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  border-radius: 6px;
-}
-.nav {
-  flex: 1;
-  border-right: none;
-}
-.aside-footer {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  padding: 12px 16px;
-  border-top: 1px solid #e4e7ed;
-}
-.aside-footer.collapsed {
-  align-items: center;
-  padding: 10px;
-}
-/* The tooltip wrapper must be full-width so the tag can stretch. */
-.aside-footer .el-tooltip {
-  width: 100%;
-}
-.user-tag {
-  width: 100%;
+.brand img { width: 36px; height: 36px; }
+.brand span, .username {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.footer-actions {
+.username {
+  margin-left: auto;
+  max-width: 35%;
+  font-size: 14px;
+  color: var(--el-text-color-regular);
+}
+.topbar .el-button, .drawer-title .el-button { padding: 8px; font-size: 19px; }
+.drawer-title { padding: 14px 18px; justify-content: space-between; font-weight: 600; }
+.aside {
+  border-right: 1px solid var(--el-border-color-light);
+  background: white;
+}
+.sidebar {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
+  flex-direction: column;
+  height: 100%;
+}
+.nav {
+  flex: 1;
+  overflow-y: auto;
+  border: 0;
+  padding: 20px 12px;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  --el-menu-item-height: 44px;
+  --el-menu-base-level-padding: 12px;
+  --el-menu-text-color: var(--el-text-color-secondary);
+  --el-menu-hover-bg-color: var(--el-fill-color-light);
+}
+.nav .el-menu-item {
+  margin-bottom: 4px;
+  border-radius: 9px;
   gap: 4px;
 }
-.main {
-  padding: 24px;
-  overflow-y: auto;
+.nav .el-menu-item.is-active {
+  background: var(--el-color-primary-light-9);
+  font-weight: 600;
+}
+.nav.el-menu--collapse { width: 72px; }
+.aside-footer {
+  border-top: 1px solid var(--el-border-color-light);
+  padding: 12px;
+}
+.aside-footer .el-button { width: 100%; gap: 8px; }
+.main { padding: clamp(18px, 2.4vw, 36px); }
+@media (max-width: 760px) {
+  .main { padding: 16px 12px; }
+  .main :deep(h2) { font-size: 21px; }
+  .topbar { padding: 10px; gap: 6px; }
+  .brand { font-size: 18px; gap: 6px; }
+  .brand img { width: 30px; height: 30px; }
+  .nav { padding-top: 0; }
 }
 .announcement {
   margin-bottom: 12px;

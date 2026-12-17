@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { formatBytes } from '@/utils/format'
 import type { HourlyStat } from '@/types/api'
 
 const props = defineProps<{ data: HourlyStat[] }>()
 
-// Bar height scales by the hour's total traffic relative to the busiest hour
-// (matches the admin dashboard chart). Capped at 80% so the value label above
-// each bar has headroom and never clips the header/legend.
+// Reserve the top fifth for the selected hour's upload and download values.
 const maxTotal = computed(() =>
   Math.max(...props.data.map((p) => p.up + p.down), 1),
 )
@@ -23,11 +21,20 @@ function formatHour(iso: string): string {
   if (isNaN(d.getTime())) return ''
   return `${String(d.getHours()).padStart(2, '0')}:00`
 }
+function hourLabel(p: HourlyStat) {
+  return `${formatHour(p.hour)} · ↑${formatBytes(p.up)} ↓${formatBytes(p.down)}`
+}
+
+const focusedHour = ref(0)
+function moveFocus(event: KeyboardEvent, direction: number) {
+  const current = event.currentTarget as HTMLElement
+  const next = direction > 0 ? current.nextElementSibling : current.previousElementSibling
+  if (next instanceof HTMLElement) next.focus()
+}
 </script>
 
 <template>
-  <div v-if="data.length === 0" class="empty">No traffic in the last 24h</div>
-  <div v-else>
+  <div>
     <div class="chart-header">
       <span class="chart-title">Hourly Traffic (24h)</span>
       <div class="chart-legend">
@@ -35,14 +42,20 @@ function formatHour(iso: string): string {
         <span class="legend-item"><i class="legend-dot down"></i>Download</span>
       </div>
     </div>
-    <div class="chart-bars">
+    <div v-if="!data.length" class="empty">No traffic in the last 24h</div>
+    <div v-else class="chart-bars">
       <div
-        v-for="p in data"
+        v-for="(p, index) in data"
         :key="p.hour"
         class="bar-col"
-        :title="`${formatHour(p.hour)} · ↑${formatBytes(p.up)} ↓${formatBytes(p.down)}`"
+        role="img"
+        :tabindex="index === Math.min(focusedHour, data.length - 1) ? 0 : -1"
+        @focus="focusedHour = index"
+        @keydown.left.prevent="moveFocus($event, -1)"
+        @keydown.right.prevent="moveFocus($event, 1)"
+        :aria-label="hourLabel(p)"
       >
-        <span class="bar-value" :style="{ bottom: barHeightPct(p) + '%' }">{{ formatBytes(p.up + p.down) }}</span>
+        <span class="bar-value">{{ hourLabel(p) }}</span>
         <div class="bar" :style="{ height: barHeightPct(p) + '%' }">
           <div class="bar-seg up" :style="{ height: segPct(p.up, p) + '%' }"></div>
           <div class="bar-seg down" :style="{ height: segPct(p.down, p) + '%' }"></div>
@@ -61,13 +74,15 @@ function formatHour(iso: string): string {
 .chart-header {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   align-items: center;
   margin-bottom: 12px;
 }
 .chart-title {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--el-text-color-primary);
 }
 .chart-legend {
   display: flex;
@@ -78,7 +93,7 @@ function formatHour(iso: string): string {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #909399;
+  color: var(--el-text-color-secondary);
 }
 .legend-dot {
   display: inline-block;
@@ -87,40 +102,43 @@ function formatHour(iso: string): string {
   border-radius: 2px;
 }
 .legend-dot.up {
-  background: #409eff;
+  background: var(--sea-blue);
 }
 .legend-dot.down {
-  background: #67c23a;
+  background: var(--sea-mint);
 }
 .chart-bars {
+  position: relative;
   display: flex;
   align-items: flex-end;
-  gap: 2px;
+  gap: 4px;
+  background: repeating-linear-gradient(0deg, var(--el-border-color-light) 0 1px, transparent 1px 35px);
   height: 140px;
 }
 .bar-col {
   flex: 1;
   height: 100%;
-  position: relative;
   display: flex;
   align-items: flex-end;
-  cursor: pointer;
+  cursor: help;
 }
 .bar-value {
+  display: none;
   position: absolute;
-  left: 50%;
-  transform: translate(-50%, -100%);
-  font-size: 9px;
-  line-height: 1;
-  color: #909399;
-  white-space: nowrap;
+  inset: 0 0 auto;
+  text-align: center;
+  font-size: 12px;
+  color: var(--el-text-color-primary);
   pointer-events: none;
 }
+.chart-bars:not(:has(.bar-col:hover)) .bar-col:focus .bar-value,
+.bar-col:hover .bar-value { display: block; }
+.bar-col:is(:hover, :focus) .bar { filter: brightness(.85); }
 .bar {
   width: 100%;
   display: flex;
   flex-direction: column;
-  border-radius: 2px 2px 0 0;
+  border-radius: 4px 4px 0 0;
   min-height: 2px;
   overflow: hidden;
 }
@@ -128,10 +146,10 @@ function formatHour(iso: string): string {
   width: 100%;
 }
 .bar-seg.up {
-  background: #409eff;
+  background: var(--sea-blue);
 }
 .bar-seg.down {
-  background: #67c23a;
+  background: var(--sea-mint);
 }
 .chart-axis {
   display: flex;
@@ -140,13 +158,14 @@ function formatHour(iso: string): string {
 .axis-label {
   flex: 1;
   text-align: center;
-  font-size: 10px;
-  color: #909399;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
 }
 .empty {
-  color: #909399;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
-  padding: 24px 0;
+  padding: 55px 0;
   text-align: center;
 }
 </style>

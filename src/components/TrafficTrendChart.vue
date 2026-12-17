@@ -58,11 +58,11 @@ function render() {
       type: 'category',
       data: props.series.map((p) => axisLabel(p.bucket)),
       axisTick: { show: false },
-      axisLabel: { hideOverlap: true, color: '#909399' },
+      axisLabel: { hideOverlap: true, color: '#546e7d' },
     },
     yAxis: {
       type: 'value',
-      axisLabel: { formatter: (v: number) => formatBytes(v), color: '#909399' },
+      axisLabel: { formatter: (v: number) => formatBytes(v), color: '#546e7d' },
       splitLine: { lineStyle: { type: 'dashed', color: '#e4e7ed' } },
     },
     series: [
@@ -71,7 +71,7 @@ function render() {
         type: 'bar',
         stack: 'total',
         data: props.series.map((p) => p.up),
-        itemStyle: { color: '#409eff' },
+        itemStyle: { color: '#3c8dbc' },
         barMaxWidth: 28,
       },
       {
@@ -79,7 +79,7 @@ function render() {
         type: 'bar',
         stack: 'total',
         data: props.series.map((p) => p.down),
-        itemStyle: { color: '#67c23a', borderRadius: [3, 3, 0, 0] },
+        itemStyle: { color: '#2dd4bf', borderRadius: [3, 3, 0, 0] },
         barMaxWidth: 28,
       },
     ],

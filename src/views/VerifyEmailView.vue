@@ -168,7 +168,7 @@ onMounted(async () => {
       </el-result>
 
       <div v-else-if="status === 'verifying'" class="pending">
-        <el-icon class="is-loading" :size="32" color="#409eff"><Loading /></el-icon>
+        <el-icon class="is-loading" :size="32" color="var(--el-color-primary)"><Loading /></el-icon>
         <p>Verifying your email…</p>
       </div>
 
@@ -187,25 +187,26 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f7fa;
+  background: var(--sea-gradient);
 }
 .card {
-  width: 420px;
+  width: min(420px, calc(100% - 24px));
+  box-sizing: border-box;
   padding: 8px 8px 16px;
 }
 .title {
   text-align: center;
-  color: #409eff;
+  color: var(--el-color-primary);
   margin: 8px 0 24px;
 }
 .pending {
   text-align: center;
-  color: #909399;
+  color: var(--el-text-color-secondary);
   padding: 24px 0;
 }
 .gate {
   text-align: center;
-  color: #606266;
+  color: var(--el-text-color-regular);
 }
 .gate .captcha-box {
   display: flex;
