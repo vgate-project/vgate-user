@@ -30,8 +30,8 @@ export const apiUser = {
   // POST /user/reset-sub-token — rotate the caller's subscription token.
   resetSubToken: () => http.post<{ sub_token: string }>('/user/reset-sub-token'),
   // Telegram link management.
-  telegramStatus: () =>
-    http.get<{ bound: boolean; telegram_notify: boolean; available: boolean }>('/user/telegram/status'),
+  telegramStatus: (signal?: AbortSignal) =>
+    http.get<{ bound: boolean; telegram_notify: boolean; available: boolean }>('/user/telegram/status', { signal }),
   // POST /user/telegram/bind — issue a one-time bind code + deep links.
   // `deep_link` is the https t.me link (with copy fallback); `tg_link` is the
   // native tg:// link that opens the Telegram app directly.

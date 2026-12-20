@@ -9,7 +9,7 @@ export const apiOrder = {
   list: (params?: { page?: number; page_size?: number }) =>
     http.get<Page<Order>>('/user/orders', { params }),
   // GET /user/orders/:id — single order (ownership enforced by backend).
-  get: (id: string) => http.get<CreateOrderResponse['order']>(`/user/orders/${id}`),
+  get: (id: string, signal?: AbortSignal) => http.get<CreateOrderResponse['order']>(`/user/orders/${id}`, { signal }),
   // POST /user/orders/:id/pay — regenerate a payment URL for the caller's pending order.
   pay: (id: string) => http.post<CreateOrderResponse>(`/user/orders/${id}/pay`),
   // POST /user/orders/:id/close — close the caller's own pending order.

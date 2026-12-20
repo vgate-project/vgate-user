@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePolling } from '@/composables/usePolling'
 import {onMounted, onUnmounted, reactive, ref} from 'vue'
 import {ElMessage} from 'element-plus'
 import {apiAuth} from '@/api/auth'
@@ -67,7 +68,6 @@ const tg = reactive({
   unbinding: false,
 })
 
-let pollTimer: ReturnType<typeof setInterval> | undefined
 
 // Hydrate the local view state from the shared dashboard payload, avoiding a
 // second /user/profile and /user/telegram/status request on this page (the
@@ -104,43 +104,26 @@ async function bindTelegram() {
 }
 
 // Poll the bind status until the bot confirms /start, then flip to "Linked".
+const { start, stop: stopPolling } = usePolling(3000)
 function startPolling() {
-  stopPolling()
-  let attempts = 0
-  pollTimer = setInterval(async () => {
-    attempts++
-    try {
-      const {data} = await apiUser.telegramStatus()
-      if (data.bound) {
-        tg.bound = true
-        tg.notify = data.telegram_notify
-        tg.pending = false
-        tg.deepLink = ''
-        tg.tgLink = ''
-        if (dashboard.data) {
-          dashboard.data.telegram_status.bound = true
-          dashboard.data.telegram_status.telegram_notify = data.telegram_notify
-        }
-        stopPolling()
-        ElMessage.success('Telegram linked')
-        return
+  start(async signal => {
+    const { data } = await apiUser.telegramStatus(signal)
+    if (signal.aborted) return
+    if (data.bound) {
+      tg.bound = true
+      tg.notify = data.telegram_notify
+      tg.pending = false
+      tg.deepLink = ''
+      tg.tgLink = ''
+      if (dashboard.data) {
+        dashboard.data.telegram_status.bound = true
+        dashboard.data.telegram_status.telegram_notify = data.telegram_notify
       }
-    } catch {
-      // Ignore transient errors; keep polling.
-    }
-    if (attempts >= 40) {
-      // ~2 minutes elapsed — stop auto-detect but keep the link visible so the
-      // user can retry or open it later.
       stopPolling()
+      ElMessage.success('Telegram linked')
+      return
     }
-  }, 3000)
-}
-
-function stopPolling() {
-  if (pollTimer) {
-    clearInterval(pollTimer)
-    pollTimer = undefined
-  }
+  }, { timeout: 120000 })
 }
 
 async function copyLink() {

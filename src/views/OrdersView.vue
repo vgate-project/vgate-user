@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePaymentPolling } from '@/composables/usePaymentPolling'
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { apiOrder } from '@/api/order'
@@ -39,36 +40,18 @@ function statusOf(s: string) {
   return statusMeta[s] ?? { type: 'info' as const, label: s }
 }
 
-let pollTimer: ReturnType<typeof setInterval> | null = null
-function stopPoll() {
-  if (pollTimer) {
-    clearInterval(pollTimer)
-    pollTimer = null
-  }
-}
+const poll = usePaymentPolling()
 function pollUntilPaid(orderId: string) {
-  stopPoll()
-  pollTimer = setInterval(async () => {
-    try {
-      const { data } = await apiOrder.get(orderId)
-      if (data.status === 'paid') {
-        stopPoll()
-        ElMessage.success('Payment confirmed. Your plan is active.')
-        fetchOrders()
-        pending.refresh()
-        payVisible.value = false
-      } else if (data.status === 'closed') {
-        stopPoll()
-        ElMessage.info('Order closed. You may try again.')
-        fetchOrders()
-        pending.refresh()
-      }
-    } catch {
-      /* ignore transient errors during polling */
+  poll(orderId, status => {
+    if (status === 'paid') {
+      ElMessage.success('Payment confirmed. Your plan is active.')
+      payVisible.value = false
+    } else {
+      ElMessage.info('Order closed. You may try again.')
     }
-  }, 3000)
-  // stop polling after 2 minutes
-  setTimeout(stopPoll, 120000)
+    fetchOrders()
+    pending.refresh()
+  })
 }
 
 const payingId = ref('')

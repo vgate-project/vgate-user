@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePolling } from '@/composables/usePolling'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ElAside, ElDrawer } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
@@ -73,19 +74,12 @@ function onLogout() {
 // Poll the single dashboard endpoint so the global badges (pending order,
 // telegram link, unread tickets, announcements) stay fresh without re-firing
 // several requests on every client-side navigation.
-let pollTimer: ReturnType<typeof setInterval> | undefined
-
-onMounted(async () => {
-  await dashboard.refresh()
+const dashboardPoll = usePolling(45000)
+onMounted(() => {
+  dashboardPoll.start(() => dashboard.refresh(), { immediate: true })
   app.loadConfig()
-  pollTimer = setInterval(() => {
-    dashboard.refresh()
-  }, 45000)
 })
 
-onUnmounted(() => {
-  if (pollTimer) clearInterval(pollTimer)
-})
 const narrowScreen = window.matchMedia('(max-width: 760px)')
 const mobile = ref(narrowScreen.matches)
 const drawerOpen = ref(false)

@@ -1,6 +1,6 @@
+import { usePaymentPolling } from '@/composables/usePaymentPolling'
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { apiOrder } from '@/api/order'
 import { apiPayment } from '@/api/payment'
 import { useDashboardStore } from '@/stores/dashboard'
 import type { PaymentMethodInfo } from '@/types/api'
@@ -62,29 +62,17 @@ export function usePurchase() {
     paymentMethods.value = data ?? []
   }
 
-  let pollTimer: ReturnType<typeof setInterval> | null = null
+  const poll = usePaymentPolling()
   function pollUntilPaid(orderId: string, successMessage = 'Payment successful.') {
-    if (pollTimer) clearInterval(pollTimer)
-    pollTimer = setInterval(async () => {
-      try {
-        const { data } = await apiOrder.get(orderId)
-        if (data.status === 'paid') {
-          if (pollTimer) clearInterval(pollTimer)
-          ElMessage.success(successMessage)
-          dashboard.refresh()
-          payVisible.value = false
-        } else if (data.status === 'closed') {
-          if (pollTimer) clearInterval(pollTimer)
-          ElMessage.info('Order closed. You can purchase again.')
-          dashboard.refresh()
-        }
-      } catch {
-        /* ignore transient errors during polling */
+    poll(orderId, status => {
+      if (status === 'paid') {
+        ElMessage.success(successMessage)
+        payVisible.value = false
+      } else {
+        ElMessage.info('Order closed. You can purchase again.')
       }
-    }, 3000)
-    setTimeout(() => {
-      if (pollTimer) clearInterval(pollTimer)
-    }, 120000)
+      dashboard.refresh()
+    })
   }
 
   return {
