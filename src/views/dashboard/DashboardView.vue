@@ -7,7 +7,7 @@ import { useAppStore } from '@/stores/app'
 import { useDashboardStore } from '@/stores/dashboard'
 import TrafficBarChart from '@/components/TrafficBarChart.vue'
 import { formatBytes, formatDateTime, formatPrice } from '@/utils/format'
-import type { User, HourlyStat, Order, UserNode, TrafficGrantView } from '@/types/api'
+import type { User, HourlyStat, Order, UserNode, TrafficGrantView } from '@/types'
 import PaymentDialog from '@/components/PaymentDialog.vue'
 
 const router = useRouter()

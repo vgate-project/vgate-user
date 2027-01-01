@@ -1,5 +1,5 @@
 import http from './http'
-import type { ChangePlanRequest, ChangePlanResult } from '@/types/api'
+import type { ChangePlanRequest, ChangePlanResult } from '@/types'
 
 export const apiChangePlan = {
   // POST /user/change-plan — switch the caller to a different plan. Returns a

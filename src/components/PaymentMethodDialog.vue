@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { PaymentMethodInfo } from '@/types/api'
+import type { PaymentMethodInfo } from '@/types'
 
 const props = defineProps<{
   modelValue: boolean

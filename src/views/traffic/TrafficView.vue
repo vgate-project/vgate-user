@@ -5,7 +5,7 @@ import { apiTraffic } from '@/api/traffic'
 import { apiNode } from '@/api/node'
 import TrafficTrendChart from '@/components/TrafficTrendChart.vue'
 import { formatBytes, formatDateTime } from '@/utils/format'
-import type { TrafficStats, UserNode, UserTrafficRecord } from '@/types/api'
+import type { TrafficStats, UserNode, UserTrafficRecord } from '@/types'
 
 type RangeKey = '24h' | '7d' | '30d'
 const RANGES: { key: RangeKey; label: string }[] = [

@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { apiPayment } from '@/api/payment'
 import { useDashboardStore } from '@/stores/dashboard'
-import type { PaymentMethodInfo } from '@/types/api'
+import type { PaymentMethodInfo } from '@/types'
 
 // Shared purchase plumbing reused by the Plans view (plan / switch) and the
 // Traffic Packages view: the payment-method picker, the pay dialog, and the

@@ -5,7 +5,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { apiOrder } from '@/api/order'
 import { usePendingOrderStore } from '@/stores/pendingOrder'
 import { formatPrice, formatDateTime } from '@/utils/format'
-import type { Order } from '@/types/api'
+import type { Order } from '@/types'
 import PaymentDialog from '@/components/PaymentDialog.vue'
 
 const orders = ref<Order[]>([])

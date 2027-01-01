@@ -9,7 +9,7 @@ import { BarChart } from 'echarts/charts'
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 import { formatBytes } from '@/utils/format'
-import type { BucketStat } from '@/types/api'
+import type { BucketStat } from '@/types'
 
 echarts.use([BarChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer])
 

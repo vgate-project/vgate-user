@@ -1,7 +1,7 @@
 import http from './http'
 import type { InviteCode, InviteStatus, InviteRequest } from '@/types'
 
-// User-owned invite codes. Types live in @/types (types.ts) alongside the
+// User-owned invite codes. Types live in @/types alongside the
 // other stubbed auth/config DTOs.
 export const apiInvites = {
   // GET /user/invites — codes owned by the caller.

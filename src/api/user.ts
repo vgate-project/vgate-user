@@ -1,5 +1,5 @@
 import http from './http'
-import type { User, UserDashboard } from '@/types/api'
+import type { User, UserDashboard } from '@/types'
 
 export const apiUser = {
   // GET /user/dashboard — one call bundling the home page + global badges

@@ -3,7 +3,7 @@ import { apiUser } from '@/api/user'
 import { usePendingOrderStore } from './pendingOrder'
 import { useTelegramStore } from './telegram'
 import { useTicketStore } from './ticket'
-import type { UserDashboard } from '@/types/api'
+import type { UserDashboard } from '@/types'
 
 // Concurrent refreshes share a single in-flight request so that, e.g., the
 // layout shell and a child view both calling refresh() on initial load only

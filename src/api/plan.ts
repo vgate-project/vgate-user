@@ -1,5 +1,5 @@
 import http from './http'
-import type { Plan } from '@/types/api'
+import type { Plan } from '@/types'
 
 export const apiPlan = {
   // GET /user/plans — enabled plans (with enabled prices) only.

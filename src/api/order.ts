@@ -1,5 +1,5 @@
 import http from './http'
-import type { CreateOrderRequest, CreateOrderResponse, Page, Order } from '@/types/api'
+import type { CreateOrderRequest, CreateOrderResponse, Page, Order } from '@/types'
 
 export const apiOrder = {
   // POST /user/orders — place an order for the caller; returns {order, pay_url}.

@@ -6,7 +6,7 @@ import {apiAuth} from '@/api/auth'
 import {apiUser} from '@/api/user'
 import {useAuthStore} from '@/stores/auth'
 import {useDashboardStore} from '@/stores/dashboard'
-import type {User} from '@/types/api'
+import type {User} from '@/types'
 import {formatBytes, formatDateTime, formatPrice} from '@/utils/format'
 
 const auth = useAuthStore()

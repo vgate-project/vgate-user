@@ -1,5 +1,5 @@
 import http from './http'
-import type { Page, UserTrafficRecord, HourlyStat, TrafficStats, TrafficPackage } from '@/types/api'
+import type { Page, UserTrafficRecord, HourlyStat, TrafficStats, TrafficPackage } from '@/types'
 
 // Original user-traffic stats API (hourly + own traffic detail rows).
 export const apiTraffic = {
