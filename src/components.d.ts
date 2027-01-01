@@ -49,6 +49,7 @@ declare module 'vue' {
     PendingOrderDot: typeof import('./components/PendingOrderDot.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    SubscriptionCopyButton: typeof import('./components/SubscriptionCopyButton.vue')['default']
     TelegramBindAlert: typeof import('./components/TelegramBindAlert.vue')['default']
     TicketDot: typeof import('./components/TicketDot.vue')['default']
     TrafficBarChart: typeof import('./components/TrafficBarChart.vue')['default']
